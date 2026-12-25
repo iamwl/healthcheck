@@ -1,5 +1,4 @@
 """Monitor host memory on macOS/Linux and cgroups v2 on Linux."""
-
 import argparse
 import platform
 from pathlib import Path
@@ -25,6 +24,11 @@ def read_mac_memory():
         ) from exc
     return psutil.virtual_memory().percent
 
+
+def read_cgroup_memory(directory=Path("/sys/fs/cgroup")):
+    """Return the percentage of memory used in a cgroups v2 hierarchy, or None if unlimited."""
+    directory = Path(directory)
+    current = int((directory / "memory.current").read_text().strip())
     limit = (directory / "memory.max").read_text().strip()
     if limit == "max":
         return None
@@ -41,7 +45,6 @@ def main():
     os_name = platform.system()
     if args.cgroup and os_name != "Linux":
         parser.error("--cgroup is only supported on Linux")
-
     try:
         if args.cgroup:
             percent = read_cgroup_memory(args.cgroup)
